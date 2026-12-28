@@ -1,0 +1,53 @@
+name: Android CI
+
+on:
+  push:
+    paths:
+      - 'child-app/**'
+      - 'parent-app/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'child-app/**'
+      - 'parent-app/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [child-app, parent-app]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+        working-directory: ${{ matrix.app }}
+
+      - name: Lint
+        run: ./gradlew lint --stacktrace
+        working-directory: ${{ matrix.app }}
+
+      - name: Assemble debug APK
+        run: ./gradlew assembleDebug --stacktrace
+        working-directory: ${{ matrix.app }}
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-debug-apk
+          path: ${{ matrix.app }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
