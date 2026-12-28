@@ -33,7 +33,12 @@ jobs:
       # licenses and install the specific platform/build-tools we need.
       - name: Accept SDK licenses and install required packages
         run: |
-          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 2 -name sdkmanager | sort -V | tail -1)"
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          echo "SDK_ROOT=$SDK_ROOT"
+          find "$SDK_ROOT" -maxdepth 5 -name sdkmanager 2>/dev/null
+          SDKMANAGER="$(find "$SDK_ROOT" -maxdepth 5 -name sdkmanager -type f | sort -V | tail -1)"
+          echo "Using: $SDKMANAGER"
+          test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
 
