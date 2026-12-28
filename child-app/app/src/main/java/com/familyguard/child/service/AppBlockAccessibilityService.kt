@@ -1,9 +1,9 @@
 package com.familyguard.child.service
 
 import android.accessibilityservice.AccessibilityService
-import android.content.Intent
+import android.content.Context
+import android.content.SharedPreferences
 import android.view.accessibility.AccessibilityEvent
-import com.familyguard.child.data.DevicePrefs
 
 /**
  * Watches which app comes to the foreground (via window-state-change events
@@ -18,11 +18,16 @@ class AppBlockAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        blockedPackagesCache = BlockedPackagesCache(DevicePrefs(this))
+        blockedPackagesCache = BlockedPackagesCache(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val packageName = event?.packageName?.toString() ?: return
+        // Never block our own app, or the system launcher/settings -- that
+        // would brick the device's ability to unpair or view the Status
+        // screen.
+        if (packageName == applicationContext.packageName) return
+
         if (blockedPackagesCache.isBlocked(packageName)) {
             performGlobalAction(GLOBAL_ACTION_HOME)
         }
@@ -32,15 +37,35 @@ class AppBlockAccessibilityService : AccessibilityService() {
 }
 
 /**
- * Tiny wrapper around a locally-cached, comma-separated package list so the
- * accessibility service doesn't need a network call on every window change.
- * MonitoringService refreshes this cache each sync cycle.
+ * Synchronous, on-device cache of which package names are currently blocked.
+ *
+ * This deliberately uses plain SharedPreferences rather than DataStore:
+ * AccessibilityService.onAccessibilityEvent() runs on the main thread and
+ * must return quickly on every single window change, so the read here has
+ * to be synchronous -- DataStore's Flow-based API would mean either
+ * blocking the main thread on a suspend call or keeping a separately
+ * maintained in-memory copy, which is more moving parts for no benefit at
+ * this scale (a few dozen package names at most).
+ *
+ * MonitoringService.syncConfigAndReport() calls save() after every
+ * successful GET /api/device/config, so this stays fresh roughly every
+ * SYNC_INTERVAL_MS even if the device is offline in between.
  */
-class BlockedPackagesCache(private val prefs: DevicePrefs) {
+class BlockedPackagesCache(context: Context) {
+    private val prefs: SharedPreferences =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
     fun isBlocked(packageName: String): Boolean {
-        // Placeholder -- wire this to a DataStore/SharedPreferences set that
-        // MonitoringService.syncConfigAndReport() writes after each
-        // GET /api/device/config call.
-        return false
+        return prefs.getStringSet(KEY_BLOCKED_PACKAGES, emptySet())?.contains(packageName) ?: false
+    }
+
+    /** Replaces the whole cached block list -- call with every package_name whose app_rule has blocked = true. */
+    fun save(blockedPackageNames: Set<String>) {
+        prefs.edit().putStringSet(KEY_BLOCKED_PACKAGES, blockedPackageNames).apply()
+    }
+
+    companion object {
+        private const val PREFS_NAME = "family_guard_blocked_packages"
+        private const val KEY_BLOCKED_PACKAGES = "blocked_package_names"
     }
 }

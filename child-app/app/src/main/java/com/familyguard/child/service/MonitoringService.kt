@@ -1,5 +1,6 @@
 package com.familyguard.child.service
 
+import android.Manifest
 import android.app.*
 import android.app.usage.UsageStatsManager
 import android.content.Context
@@ -8,7 +9,9 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.familyguard.child.FamilyGuardApp
 import com.familyguard.child.R
 import com.familyguard.child.data.DevicePrefs
@@ -80,11 +83,14 @@ class MonitoringService : Service() {
     private suspend fun syncConfigAndReport() {
         reportInstalledApps()
         reportUsageStats()
-        // Pulling config here lets AppBlockAccessibilityService read the
-        // latest rules from a shared on-device cache (left to the reader --
-        // e.g. DataStore) rather than hitting the network on every window
-        // change.
-        api.getConfig()
+
+        // Pulling config here, rather than from AppBlockAccessibilityService
+        // directly, means the accessibility service never needs network
+        // access on the main thread -- it just reads whatever this service
+        // last wrote to BlockedPackagesCache.
+        val config = api.getConfig()
+        val blockedPackages = config.appRules.filter { it.blocked == 1 }.map { it.package_name }.toSet()
+        BlockedPackagesCache(this).save(blockedPackages)
     }
 
     private suspend fun reportInstalledApps() {
@@ -124,16 +130,38 @@ class MonitoringService : Service() {
         }
     }
 
+    /**
+     * Only requests updates once we've confirmed the permission is actually
+     * granted. Without this check, lint correctly flags the call as unsafe:
+     * the permission can be revoked at any time from system Settings (e.g.
+     * the user turns it off after SetupActivity already ran), and calling
+     * requestLocationUpdates without it throws a SecurityException that
+     * would otherwise crash this foreground service.
+     */
     private fun startLocationUpdates() {
+        if (!hasLocationPermission()) {
+            Log.w(TAG, "Location permission not granted; skipping location updates until re-checked")
+            return
+        }
+
         val request = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, LOCATION_INTERVAL_MS)
             .setMinUpdateIntervalMillis(LOCATION_INTERVAL_MS / 2)
             .build()
         runCatching {
             fusedLocationClient.requestLocationUpdates(request, locationCallback, mainLooper)
+        }.onFailure { e ->
+            Log.e(TAG, "requestLocationUpdates failed despite permission check", e)
         }
     }
 
+    private fun hasLocationPermission(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
+        return fine == PackageManager.PERMISSION_GRANTED || coarse == PackageManager.PERMISSION_GRANTED
+    }
+
     companion object {
+        private const val TAG = "MonitoringService"
         private const val NOTIFICATION_ID = 1001
         private const val SYNC_INTERVAL_MS = 5 * 60 * 1000L   // 5 minutes
         private const val LOCATION_INTERVAL_MS = 10 * 60 * 1000L // 10 minutes
