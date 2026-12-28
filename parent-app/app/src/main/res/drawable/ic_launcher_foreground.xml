@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Original icon: simple rounded-house/shield mark with a dot, distinguishing the parent app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,20 L82,36 L82,62 C82,78 68,88 54,92 C40,88 26,78 26,62 L26,36 Z" />
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M54,38 L68,52 L68,74 L58,74 L58,60 L50,60 L50,74 L40,74 L40,52 Z" />
+    <path
+        android:fillColor="#1565C0"
+        android:pathData="M54,30 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+</vector>
