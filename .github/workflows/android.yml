@@ -27,8 +27,14 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest runners already ship an Android SDK at $ANDROID_HOME;
+      # android-actions/setup-android tries to install a deprecated `tools`
+      # package that Google no longer serves and fails, so we just accept
+      # licenses and install the specific platform/build-tools we need.
+      - name: Accept SDK licenses and install required packages
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
