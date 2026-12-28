@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.FamilyGuardParent">
+
+        <activity android:name=".ui.LoginActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".ui.ChildListActivity" android:exported="false" />
+        <activity android:name=".ui.ChildDashboardActivity" android:exported="false" />
+        <activity android:name=".ui.AppRulesActivity" android:exported="false" />
+        <activity android:name=".ui.LocationActivity" android:exported="false" />
+        <activity android:name=".ui.PairingActivity" android:exported="false" />
+
+    </application>
+</manifest>

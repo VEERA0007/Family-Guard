@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Family Guard Child</string>
+    <string name="accessibility_service_description">Lets a parent-set app block list take effect by returning to the home screen when a blocked app opens. Does not read screen content.</string>
+    <string name="monitoring_notification_title">Family Guard is active</string>
+    <string name="monitoring_notification_text">This device\'s location, app usage and installed apps are shared with a parent account.</string>
+</resources>
