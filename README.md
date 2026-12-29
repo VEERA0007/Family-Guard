@@ -55,6 +55,10 @@ curl -X POST localhost:4000/api/auth/register \
   -d '{"email":"you@example.com","password":"somethingLong"}'
 ```
 
+To run it as a real, always-on server (Docker image with persistent
+storage, HTTPS, systemd, backups) rather than a one-off local process, see
+[`DEPLOYMENT.md`](DEPLOYMENT.md).
+
 ## Opening the Android projects
 
 Each of `child-app/` and `parent-app/` is a standalone Gradle project —

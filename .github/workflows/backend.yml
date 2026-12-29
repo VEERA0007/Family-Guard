@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - 'backend/**'
+      - '.github/workflows/backend.yml'
 
 jobs:
   build-and-smoke-test:
@@ -58,3 +59,44 @@ jobs:
 
           kill $SERVER_PID
         shell: bash
+
+  docker-build-and-healthcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the production image
+        run: docker build -t family-guard-backend:ci ./backend
+
+      - name: Run it and wait for a healthy status
+        run: |
+          docker run -d --name fg-backend \
+            -e JWT_SECRET=ci-test-secret \
+            -p 4000:4000 \
+            family-guard-backend:ci
+
+          for i in $(seq 1 30); do
+            STATUS=$(docker inspect --format='{{.State.Health.Status}}' fg-backend || echo "unknown")
+            echo "healthcheck status: $STATUS"
+            if [ "$STATUS" = "healthy" ]; then
+              exit 0
+            fi
+            if [ "$STATUS" = "unhealthy" ]; then
+              echo "Container reported unhealthy"
+              docker logs fg-backend
+              exit 1
+            fi
+            sleep 2
+          done
+
+          echo "Timed out waiting for a healthy status"
+          docker logs fg-backend
+          exit 1
+        shell: bash
+
+      - name: Smoke-test the running container
+        run: curl -sf http://localhost:4000/health
+
+      - name: Dump logs on failure
+        if: failure()
+        run: docker logs fg-backend || true

@@ -1,0 +1,20 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    image: family-guard-backend:latest
+    container_name: family-guard-backend
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - DB_PATH=/app/data/familyguard.db
+      # Set a real secret in a .env file next to this compose file (see
+      # backend/.env.example) rather than editing this value in place.
+      - JWT_SECRET=${JWT_SECRET:-change-me-to-a-long-random-string}
+    volumes:
+      - family-guard-data:/app/data
+
+volumes:
+  family-guard-data:
