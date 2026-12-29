@@ -2,6 +2,8 @@ package com.familyguard.parent.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -24,8 +26,29 @@ class LoginActivity : AppCompatActivity() {
             goToChildList()
             return
         }
-        // Wire emailInput/passwordInput + loginButton -> login(email, password)
-        // and registerButton -> register(email, password)
+
+        val emailInput = findViewById<EditText>(R.id.emailInput)
+        val passwordInput = findViewById<EditText>(R.id.passwordInput)
+
+        findViewById<Button>(R.id.loginButton).setOnClickListener {
+            val email = emailInput.text.toString().trim()
+            val password = passwordInput.text.toString()
+            if (email.isBlank() || password.isBlank()) {
+                Toast.makeText(this, "Enter email and password", Toast.LENGTH_SHORT).show()
+            } else {
+                login(email, password)
+            }
+        }
+
+        findViewById<Button>(R.id.registerButton).setOnClickListener {
+            val email = emailInput.text.toString().trim()
+            val password = passwordInput.text.toString()
+            if (email.isBlank() || password.length < 8) {
+                Toast.makeText(this, "Password must be at least 8 characters", Toast.LENGTH_SHORT).show()
+            } else {
+                register(email, password)
+            }
+        }
     }
 
     private fun login(email: String, password: String) = lifecycleScope.launch {

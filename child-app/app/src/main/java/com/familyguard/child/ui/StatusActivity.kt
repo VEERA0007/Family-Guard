@@ -2,8 +2,11 @@ package com.familyguard.child.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Button
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AlertDialog
 import com.familyguard.child.R
 import com.familyguard.child.data.DevicePrefs
 import com.familyguard.child.service.MonitoringService
@@ -23,10 +26,17 @@ class StatusActivity : AppCompatActivity() {
         prefs = DevicePrefs(this)
         setContentView(R.layout.activity_status)
 
-        // Wire up TextViews to show: prefs.childName, "Paired" state, and a
-        // static list of what's shared (installed apps, screen time by app,
-        // location every ~10 min, blocked apps/sites set by the parent).
-        // Wire the "Unpair" button to unpair().
+        findViewById<TextView>(R.id.sharedWithText).text =
+            "Shared with: ${prefs.childName ?: "a parent account"}'s Family Guard parent app"
+
+        findViewById<Button>(R.id.unpairButton).setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("Unpair this device?")
+                .setMessage("Family Guard will stop sharing location, app usage and installed apps with the parent account.")
+                .setPositiveButton("Unpair") { _, _ -> unpair() }
+                .setNegativeButton("Cancel", null)
+                .show()
+        }
     }
 
     private fun unpair() {

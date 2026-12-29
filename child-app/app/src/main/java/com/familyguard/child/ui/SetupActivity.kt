@@ -4,10 +4,11 @@ import android.Manifest
 import android.app.AppOpsManager
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Button
+import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -43,8 +44,18 @@ class SetupActivity : AppCompatActivity() {
             return
         }
 
-        // Wire up: pairing-code EditText + "Pair" button -> pairDevice(code)
-        // and a "Grant permissions" button -> requestRuntimePermissions().
+        val codeInput = findViewById<EditText>(R.id.codeInput)
+        val pairButton = findViewById<Button>(R.id.pairButton)
+
+        pairButton.setOnClickListener {
+            val code = codeInput.text.toString().trim()
+            if (code.length != 6) {
+                Toast.makeText(this, "Enter the 6-digit code from the parent app", Toast.LENGTH_SHORT).show()
+            } else {
+                pairButton.isEnabled = false
+                pairDevice(code)
+            }
+        }
     }
 
     private fun pairDevice(code: String) {
@@ -58,6 +69,7 @@ class SetupActivity : AppCompatActivity() {
                 requestRuntimePermissions()
             }.onFailure {
                 Toast.makeText(this@SetupActivity, "Invalid or expired code", Toast.LENGTH_SHORT).show()
+                findViewById<Button>(R.id.pairButton).isEnabled = true
             }
         }
     }
