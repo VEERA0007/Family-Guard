@@ -5,6 +5,9 @@ const cors = require('cors');
 const authRoutes = require('./routes/auth');
 const parentRoutes = require('./routes/parent');
 const deviceRoutes = require('./routes/device');
+const { seedDefaultParent } = require('./db/seed');
+
+seedDefaultParent();
 
 const app = express();
 app.use(cors());

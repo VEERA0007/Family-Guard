@@ -17,6 +17,7 @@ import com.familyguard.child.data.DevicePrefs
 import com.familyguard.child.net.ApiClient
 import com.familyguard.child.net.PairRequest
 import com.familyguard.child.service.MonitoringService
+import com.familyguard.child.update.UpdateChecker
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
 
@@ -38,6 +39,7 @@ class SetupActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prefs = DevicePrefs(this)
         setContentView(R.layout.activity_setup)
+        UpdateChecker.checkAndPrompt(this)
 
         if (prefs.isPaired) {
             goToStatus()

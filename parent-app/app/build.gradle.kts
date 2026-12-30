@@ -11,8 +11,15 @@ android {
         applicationId = "com.familyguard.parent"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI overrides these with -PversionCode=<n> -PversionName=<v> so every
+        // build published as a GitHub Release has a unique, increasing code
+        // the in-app update checker can compare against.
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("versionName") as String?) ?: "0.1.0"
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {

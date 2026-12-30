@@ -16,6 +16,7 @@ import com.familyguard.parent.data.ParentPrefs
 import com.familyguard.parent.net.ApiClient
 import com.familyguard.parent.net.ChildDto
 import com.familyguard.parent.net.CreateChildRequest
+import com.familyguard.parent.update.UpdateChecker
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import kotlinx.coroutines.launch
 
@@ -36,6 +37,7 @@ class ChildListActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prefs = ParentPrefs(this)
         setContentView(R.layout.activity_child_list)
+        UpdateChecker.checkAndPrompt(this)
 
         val recyclerView = findViewById<RecyclerView>(R.id.childrenList)
         emptyStateText = findViewById(R.id.emptyStateText)

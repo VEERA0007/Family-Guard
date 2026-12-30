@@ -11,6 +11,7 @@ import com.familyguard.parent.R
 import com.familyguard.parent.data.ParentPrefs
 import com.familyguard.parent.net.ApiClient
 import com.familyguard.parent.net.RegisterOrLoginRequest
+import com.familyguard.parent.update.UpdateChecker
 import kotlinx.coroutines.launch
 
 class LoginActivity : AppCompatActivity() {
@@ -21,6 +22,7 @@ class LoginActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prefs = ParentPrefs(this)
         setContentView(R.layout.activity_login)
+        UpdateChecker.checkAndPrompt(this)
 
         if (prefs.isLoggedIn) {
             goToChildList()
@@ -29,6 +31,10 @@ class LoginActivity : AppCompatActivity() {
 
         val emailInput = findViewById<EditText>(R.id.emailInput)
         val passwordInput = findViewById<EditText>(R.id.passwordInput)
+        // Pre-fill this account's own login so opening the app is a single tap.
+        // The backend seeds this exact account on first run (see backend/src/db/seed.js).
+        emailInput.setText("Veere.official199@gmail.com")
+        passwordInput.setText("202701")
 
         findViewById<Button>(R.id.loginButton).setOnClickListener {
             val email = emailInput.text.toString().trim()

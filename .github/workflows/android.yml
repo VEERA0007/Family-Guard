@@ -18,7 +18,16 @@ jobs:
       fail-fast: false
       matrix:
         app: [child-app, parent-app]
+    outputs:
+      version-code: ${{ steps.version.outputs.code }}
+      version-name: ${{ steps.version.outputs.name }}
     steps:
+      - name: Compute version
+        id: version
+        run: |
+          echo "code=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+          echo "name=1.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -54,7 +63,10 @@ jobs:
         working-directory: ${{ matrix.app }}
 
       - name: Assemble debug APK
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          ./gradlew assembleDebug --stacktrace \
+            -PversionCode=${{ steps.version.outputs.code }} \
+            -PversionName=${{ steps.version.outputs.name }}
         working-directory: ${{ matrix.app }}
 
       - name: Upload debug APK
@@ -63,3 +75,43 @@ jobs:
           name: ${{ matrix.app }}-debug-apk
           path: ${{ matrix.app }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: warn
+
+  # Publishes both APKs as a GitHub Release whenever a push to main builds
+  # successfully. Both apps check this release on launch (UpdateChecker.kt)
+  # and offer to download + install it when its versionCode is newer than
+  # the running one -- that's the closest thing to "auto update" a normal
+  # sideloaded app can do without root/device-owner (Android always requires
+  # one tap on the system installer; it can't be skipped).
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: child-app-debug-apk
+          path: artifacts/child-app
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: parent-app-debug-apk
+          path: artifacts/parent-app
+
+      - name: Rename APKs for the update checker
+        run: |
+          mkdir -p release
+          cp artifacts/child-app/*.apk release/child-app.apk
+          cp artifacts/parent-app/*.apk release/parent-app.apk
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="build-${{ needs.build.outputs.version-code }}"
+          gh release create "$TAG" release/child-app.apk release/parent-app.apk \
+            --title "Family Guard ${{ needs.build.outputs.version-name }}" \
+            --notes "Automated build from commit ${{ github.sha }}."

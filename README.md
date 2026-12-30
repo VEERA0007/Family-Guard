@@ -46,7 +46,13 @@ npm install
 npm start          # listens on :4000
 ```
 
-Env vars (optional, see `.env`): `PORT`, `DB_PATH`, `JWT_SECRET`.
+Env vars (optional, see `.env`): `PORT`, `DB_PATH`, `JWT_SECRET`,
+`SEED_PARENT_EMAIL`, `SEED_PARENT_PASSWORD`.
+
+On first run, the backend seeds one parent account (`Veere.official199@gmail.com`
+/ `202701` by default — see `backend/.env.example`) so the parent app logs in
+immediately; the login screen is pre-filled with it. Change or disable this
+in `.env` before deploying anywhere this account shouldn't exist.
 
 Quick smoke test:
 ```bash
@@ -72,18 +78,32 @@ machine. For a real child phone + real parent phone, you'll need to either:
 - run it on your home network and use your computer's LAN IP (only works
   while both phones are on the same Wi-Fi).
 
+## Auto-update
+
+Every push to `main` that builds successfully publishes both debug APKs as a
+GitHub Release (see `.github/workflows/android.yml`), tagged `build-<n>`
+where `<n>` is that build's `versionCode`. Both apps check this release on
+every launch (`update/UpdateChecker.kt` in each app) and, if it's newer than
+the installed version, show an "Update available" dialog. Tapping **Update**
+downloads the new APK and opens the system installer.
+
+Android has no mechanism for a normal sideloaded app to silently replace
+itself — installing an update always needs that one tap on the system
+installer (and, the first time, granting "install unknown apps" for the
+app). That one tap is as automatic as this gets without rooting the phone or
+making it a device-owner/MDM app, which this project deliberately isn't.
+
 ## What's stubbed vs. what's real
 
 The **backend is fully functional** — every endpoint works and was tested.
 
-The **Android code compiles logically** (API clients, services, data models,
-manifest permissions are all real) but several Activities have `// TODO`
-comments where a layout needs its views wired up (button click listeners,
-RecyclerView adapters, binding API responses to text views). This is normal
-for a from-scratch app and is a few hours of UI work per screen in Android
-Studio, not a redesign — the hard part (permission flows, the foreground
-service, usage-stats polling, the accessibility-based app blocker, the
-geofence math) is done.
+The **Android apps are fully wired up** — every screen in both apps (login,
+child list, pairing, dashboard, app rules, location/geofences, status/unpair)
+is bound to the backend and builds/lints clean in CI for both `child-app`
+and `parent-app`. What's still manual, by design: granting the runtime
+permissions and enabling the Accessibility Service on the child phone (these
+are the OS's own consent screens and can't be skipped), and, per the
+"Auto-update" section above, tapping Install when an update is offered.
 
 ## Suggested next steps
 

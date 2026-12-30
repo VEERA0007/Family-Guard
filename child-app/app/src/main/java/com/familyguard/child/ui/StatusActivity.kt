@@ -10,6 +10,7 @@ import androidx.appcompat.app.AlertDialog
 import com.familyguard.child.R
 import com.familyguard.child.data.DevicePrefs
 import com.familyguard.child.service.MonitoringService
+import com.familyguard.child.update.UpdateChecker
 
 /**
  * The one screen this device's own user (the child) can always reach: it
@@ -25,6 +26,7 @@ class StatusActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         prefs = DevicePrefs(this)
         setContentView(R.layout.activity_status)
+        UpdateChecker.checkAndPrompt(this)
 
         findViewById<TextView>(R.id.sharedWithText).text =
             "Shared with: ${prefs.childName ?: "a parent account"}'s Family Guard parent app"
