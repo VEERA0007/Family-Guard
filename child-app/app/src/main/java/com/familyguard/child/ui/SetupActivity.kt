@@ -20,6 +20,9 @@ import com.familyguard.child.service.MonitoringService
 import com.familyguard.child.update.UpdateChecker
 import kotlinx.coroutines.launch
 import androidx.lifecycle.lifecycleScope
+import java.io.IOException
+import java.net.UnknownHostException
+import retrofit2.HttpException
 
 /**
  * First-run flow:
@@ -34,12 +37,16 @@ import androidx.lifecycle.lifecycleScope
 class SetupActivity : AppCompatActivity() {
 
     private lateinit var prefs: DevicePrefs
+    private lateinit var serverUrlInput: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = DevicePrefs(this)
         setContentView(R.layout.activity_setup)
         UpdateChecker.checkAndPrompt(this)
+
+        serverUrlInput = findViewById(R.id.serverUrlInput)
+        serverUrlInput.setText(prefs.serverBaseUrl)
 
         if (prefs.isPaired) {
             goToStatus()
@@ -51,6 +58,7 @@ class SetupActivity : AppCompatActivity() {
 
         pairButton.setOnClickListener {
             val code = codeInput.text.toString().trim()
+            if (!saveServerUrl()) return@setOnClickListener
             if (code.length != 6) {
                 Toast.makeText(this, "Enter the 6-digit code from the parent app", Toast.LENGTH_SHORT).show()
             } else {
@@ -58,6 +66,22 @@ class SetupActivity : AppCompatActivity() {
                 pairDevice(code)
             }
         }
+    }
+
+    /** Returns false (and shows a Toast) if the server address field is empty or malformed. */
+    private fun saveServerUrl(): Boolean {
+        var url = serverUrlInput.text.toString().trim()
+        if (url.isBlank()) {
+            Toast.makeText(this, "Enter the backend server's address first", Toast.LENGTH_LONG).show()
+            return false
+        }
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            url = "http://$url"
+        }
+        if (!url.endsWith("/")) url = "$url/"
+        serverUrlInput.setText(url)
+        prefs.serverBaseUrl = url
+        return true
     }
 
     private fun pairDevice(code: String) {
@@ -69,11 +93,27 @@ class SetupActivity : AppCompatActivity() {
                 prefs.childName = response.childName
             }.onSuccess {
                 requestRuntimePermissions()
-            }.onFailure {
-                Toast.makeText(this@SetupActivity, "Invalid or expired code", Toast.LENGTH_SHORT).show()
+            }.onFailure { error ->
+                Toast.makeText(this@SetupActivity, pairingErrorMessage(error), Toast.LENGTH_LONG).show()
                 findViewById<Button>(R.id.pairButton).isEnabled = true
             }
         }
+    }
+
+    /**
+     * A generic "invalid or expired code" message hides the most common real
+     * cause: this phone simply can't reach the server address entered above
+     * (wrong IP, backend not running, or not on the same network as it).
+     */
+    private fun pairingErrorMessage(error: Throwable): String = when (error) {
+        is UnknownHostException ->
+            "Can't find that server address. Check it's typed correctly (e.g. http://192.168.1.10:4000/) and that this phone has internet/Wi-Fi on."
+        is IOException ->
+            "Couldn't reach the server at ${prefs.serverBaseUrl}. Make sure the backend is running and this phone can reach that address (same Wi-Fi network, or a public URL)."
+        is HttpException ->
+            if (error.code() == 404 || error.code() == 400) "That code is invalid or has expired -- get a new one from the parent app."
+            else "Pairing failed: server returned an error (${error.code()})."
+        else -> "Pairing failed: ${error.message ?: "unknown error"}"
     }
 
     private fun requestRuntimePermissions() {

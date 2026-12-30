@@ -20,6 +20,14 @@
         android:text="Enter the 6-digit code shown in the parent app" />
 
     <EditText
+        android:id="@+id/serverUrlInput"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:hint="Server address, e.g. http://192.168.1.10:4000/"
+        android:inputType="textUri" />
+
+    <EditText
         android:id="@+id/codeInput"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

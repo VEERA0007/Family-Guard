@@ -13,16 +13,23 @@ import com.familyguard.parent.net.ApiClient
 import com.familyguard.parent.net.RegisterOrLoginRequest
 import com.familyguard.parent.update.UpdateChecker
 import kotlinx.coroutines.launch
+import java.io.IOException
+import java.net.UnknownHostException
+import retrofit2.HttpException
 
 class LoginActivity : AppCompatActivity() {
 
     private lateinit var prefs: ParentPrefs
+    private lateinit var serverUrlInput: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = ParentPrefs(this)
         setContentView(R.layout.activity_login)
         UpdateChecker.checkAndPrompt(this)
+
+        serverUrlInput = findViewById(R.id.serverUrlInput)
+        serverUrlInput.setText(prefs.serverBaseUrl)
 
         if (prefs.isLoggedIn) {
             goToChildList()
@@ -39,6 +46,7 @@ class LoginActivity : AppCompatActivity() {
         findViewById<Button>(R.id.loginButton).setOnClickListener {
             val email = emailInput.text.toString().trim()
             val password = passwordInput.text.toString()
+            if (!saveServerUrl()) return@setOnClickListener
             if (email.isBlank() || password.isBlank()) {
                 Toast.makeText(this, "Enter email and password", Toast.LENGTH_SHORT).show()
             } else {
@@ -49,6 +57,7 @@ class LoginActivity : AppCompatActivity() {
         findViewById<Button>(R.id.registerButton).setOnClickListener {
             val email = emailInput.text.toString().trim()
             val password = passwordInput.text.toString()
+            if (!saveServerUrl()) return@setOnClickListener
             if (email.isBlank() || password.length < 8) {
                 Toast.makeText(this, "Password must be at least 8 characters", Toast.LENGTH_SHORT).show()
             } else {
@@ -57,15 +66,29 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    /** Returns false (and shows a Toast) if the server address field is empty or malformed. */
+    private fun saveServerUrl(): Boolean {
+        var url = serverUrlInput.text.toString().trim()
+        if (url.isBlank()) {
+            Toast.makeText(this, "Enter the backend server's address first", Toast.LENGTH_LONG).show()
+            return false
+        }
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+            url = "http://$url"
+        }
+        if (!url.endsWith("/")) url = "$url/"
+        serverUrlInput.setText(url)
+        prefs.serverBaseUrl = url
+        return true
+    }
+
     private fun login(email: String, password: String) = lifecycleScope.launch {
         runCatching {
             ApiClient.create(prefs).login(RegisterOrLoginRequest(email, password))
         }.onSuccess {
             prefs.authToken = it.token
             goToChildList()
-        }.onFailure {
-            Toast.makeText(this@LoginActivity, "Login failed", Toast.LENGTH_SHORT).show()
-        }
+        }.onFailure { showNetworkOrAuthError(it, "Login") }
     }
 
     private fun register(email: String, password: String) = lifecycleScope.launch {
@@ -74,9 +97,28 @@ class LoginActivity : AppCompatActivity() {
         }.onSuccess {
             prefs.authToken = it.token
             goToChildList()
-        }.onFailure {
-            Toast.makeText(this@LoginActivity, "Registration failed", Toast.LENGTH_SHORT).show()
+        }.onFailure { showNetworkOrAuthError(it, "Registration") }
+    }
+
+    /**
+     * "Login failed" with no further detail is the single most common support
+     * question for this app -- it almost always means the phone can't reach
+     * the server address entered above (wrong IP, backend not running, or
+     * phone/server not on the same network), not a wrong password. Tell the
+     * user which of those it is instead of a generic failure message.
+     */
+    private fun showNetworkOrAuthError(error: Throwable, action: String) {
+        val message = when (error) {
+            is UnknownHostException ->
+                "Can't find that server address. Check it's typed correctly (e.g. http://192.168.1.10:4000/) and that your phone has internet/Wi-Fi on."
+            is IOException ->
+                "Couldn't reach the server at ${prefs.serverBaseUrl}. Make sure the backend is running and your phone can reach that address (same Wi-Fi network, or a public URL)."
+            is HttpException ->
+                if (error.code() == 401) "$action failed: wrong email or password."
+                else "$action failed: server returned an error (${error.code()})."
+            else -> "$action failed: ${error.message ?: "unknown error"}"
         }
+        Toast.makeText(this@LoginActivity, message, Toast.LENGTH_LONG).show()
     }
 
     private fun goToChildList() {
