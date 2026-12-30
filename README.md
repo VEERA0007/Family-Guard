@@ -40,6 +40,18 @@ safety tool, even when you own the device.
 
 ## Running the backend
 
+**One click, every time:** double-click **`start-server.bat`** (Windows) or
+**`start-server.sh`** (macOS/Linux) in the repo's root folder. It installs
+dependencies the first time only, backs up the current database to
+`backend/backups/` before every start, prints the LAN address(es) to type
+into the apps' "Server address" field, then starts the server. Leave that
+window open while you're using the apps; closing it stops the server. Run
+it again any time — on Windows, right-click it and "Pin to Start"/"Create
+shortcut" → move the shortcut to your Desktop or into
+`shell:startup` (Win+R → paste that → Enter) if you want it to launch
+automatically whenever you log into the laptop.
+
+Manually, without the script:
 ```bash
 cd backend
 npm install

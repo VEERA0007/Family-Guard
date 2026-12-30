@@ -115,7 +115,14 @@ sudo systemctl enable --now family-guard-backend
 
 ## Backing up the database
 
-The entire backend's state is the one SQLite file. To back it up:
+If you're running the backend via `start-server.bat`/`start-server.sh`
+(see the main README), this already happens automatically: every time you
+start the server, it copies the current database into `backend/backups/`
+with a timestamp first, and keeps the most recent 10 copies. Nothing to do
+there — this section is for the Docker/manual cases, or for restoring one
+of those automatic backups.
+
+The entire backend's state is the one SQLite file. To back it up by hand:
 
 ```bash
 # Docker: copy the file out of the volume
