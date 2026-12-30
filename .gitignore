@@ -10,3 +10,9 @@ local.properties
 *.apk
 *.aab
 .env
+backend/.env
+backend/node_modules/
+*.bak
+parent-app/local.properties
+child-app/local.properties
+**/build/
